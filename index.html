@@ -51,9 +51,13 @@ form button{margin-left:auto}
 .section-head span,#empty,#count{color:var(--muted);font-size:.8rem}
 ul{padding:0;margin:0;list-style:none}
 .task{border-top:1px solid var(--edge);padding:12px 0;flex-wrap:wrap}
-.task span{flex:1;min-width:85px;overflow-wrap:anywhere}
+.task-details{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;flex:1;min-width:85px}
+.task-title{min-width:0;overflow-wrap:anywhere}
+.priority-badge{border-radius:6px;padding:3px 7px;background:#383e38;color:#e1e6df;font-size:.72rem;font-weight:600}
+.priority-badge[data-priority=urgent]{background:#51282e;color:#ffc1c6}
+.priority-badge[data-priority=secondary]{background:#263d30;color:#b9e6ca}
 .task input{width:18px;height:18px;accent-color:var(--lime)}
-.task input:checked+span{text-decoration:line-through;color:var(--muted)}
+.task input:checked+.task-details .task-title{text-decoration:line-through;color:var(--muted)}
 .task select,.task button{font-size:.75rem;max-width:100%}
 .dial{position:relative;display:grid;place-items:center;isolation:isolate;width:min(100%,220px);aspect-ratio:1;margin:20px auto}
 .ring{position:absolute;inset:var(--inset);border-radius:50%;background:conic-gradient(var(--tone) var(--progress,0%),#323932 0);mask:radial-gradient(farthest-side,transparent calc(100% - 7px),black calc(100% - 6px))}
@@ -105,11 +109,11 @@ ul{padding:0;margin:0;list-style:none}
         <button class="primary">Добавить ↵</button>
       </form>
       <div class="filters">
-        <select id="status-filter" aria-label="Фильтр по статусу">
-          <option value="all">Все задачи</option><option value="open">В работе</option><option value="done">Выполнено</option>
+        <select id="status-filter" autocomplete="off" aria-label="Фильтр по статусу">
+          <option value="all" selected>Все задачи</option><option value="open">В работе</option><option value="done">Выполнено</option>
         </select>
-        <select id="priority-filter" aria-label="Фильтр по приоритету">
-          <option value="all">Все приоритеты</option><option value="urgent">Срочно</option>
+        <select id="priority-filter" autocomplete="off" aria-label="Фильтр по приоритету">
+          <option value="all" selected>Все приоритеты</option><option value="urgent">Срочно</option>
           <option value="secondary">Второстепенно</option><option value="later">Можно сделать потом</option>
         </select>
       </div>
@@ -184,8 +188,16 @@ function taskRow(task, list, visibleTasks) {
     update();
     find('#tasks').children?.[visibleTasks.indexOf(task)]?.firstElementChild?.focus();
   });
+  const details = document.createElement('div');
+  details.className = 'task-details';
   const title = document.createElement('span');
+  title.className = 'task-title';
   title.textContent = task.title;
+  const badge = document.createElement('span');
+  badge.className = 'priority-badge';
+  badge.setAttribute('data-priority', task.priority);
+  badge.textContent = priorities[task.priority];
+  details.append(title, badge);
   const priority = document.createElement('select');
   priority.setAttribute('aria-label', 'Приоритет задачи «' + task.title + '»');
   for (const [value, label] of Object.entries(priorities)) {
@@ -209,7 +221,7 @@ function taskRow(task, list, visibleTasks) {
     update();
     titleInput.focus();
   });
-  row.append(checkbox, title, priority, remove);
+  row.append(checkbox, details, priority, remove);
   return row;
 }
 
@@ -226,7 +238,10 @@ const monthFormat = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'num
 const weekLabels = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 const statusFilter = find('#status-filter');
 const priorityFilter = find('#priority-filter');
-statusFilter.value = priorityFilter.value = 'all';
+function resetFilters() {
+  statusFilter.value = priorityFilter.value = 'all';
+  render();
+}
 
 function renderWeek() {
   const activeDate = new Date(selectedDay + 'T12:00:00');
@@ -316,7 +331,8 @@ find('#form').addEventListener('submit', event => {
   update();
   titleInput.focus();
 });
-render();
+window.addEventListener('pageshow', resetFilters);
+resetFilters();
 </script>
 </html>
 
