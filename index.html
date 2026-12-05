@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мой день — планировщик</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#121413;color:#f1f3ec;--panel:#191c19;--edge:#30352e;--muted:#a3ab9e;--lime:#d5f88e}
+body{margin:0;min-height:100vh;display:grid;grid-template-columns:210px minmax(0,1fr)}
+aside{padding:30px 18px;background:#0e100f;border-right:1px solid var(--edge)}
+.brand{display:flex;align-items:center;gap:10px;margin:0 0 46px;font-weight:800;font-size:1.15rem}
+.brand b{background:var(--lime);color:#182015;border-radius:10px;padding:5px 10px;font-size:1.35rem}
+nav{display:grid;gap:8px}
+nav a{border-radius:9px;padding:10px 12px;color:var(--muted);text-decoration:none}
+nav a:first-child{color:var(--lime);background:#272f20}
+nav a:hover{background:#30382a}
+main{width:min(1120px,100%);padding:0 36px 40px;margin:auto auto 0;align-self:start}
+.top,.hero,.week-head,.date-controls,.section-head,.filters,form,.task{display:flex;align-items:center;gap:10px}
+.top,.hero,.week-head,.section-head,.filters{justify-content:space-between;flex-wrap:wrap}
+.top{border-bottom:1px solid var(--edge);padding:20px 0;color:var(--muted);font-size:.8rem}
+#notice{color:var(--lime)}
+.hero{margin:30px 0 22px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.8rem,5vw,2.65rem);letter-spacing:-.055em}
+h2{font-size:1rem}
+#day-label{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.13em;margin-bottom:5px}
+button,input,select{font:inherit}
+button,input:not([type=checkbox]),select{border:1px solid var(--edge);border-radius:8px;background:#151815;color:inherit;padding:8px 10px}
+button{cursor:pointer}
+button:hover{border-color:var(--lime)}
+:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+button.primary{background:var(--lime);color:#202819;border-color:var(--lime);font-weight:700}
+.week,.summary,form{border:1px solid var(--edge);border-radius:16px;background:var(--panel)}
+.week,.summary{padding:20px}
+.week-head{margin-bottom:16px}
+.date-controls{flex-wrap:wrap;font-size:.8rem}
+#week-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.day{display:grid;justify-items:center;gap:5px;padding:9px 2px;border-color:transparent;background:transparent}
+.day small{color:var(--muted)}
+.day strong{font-size:1.15rem}
+.day i{width:12px;height:12px;border:2px solid #505a4c;border-radius:50%;background:conic-gradient(var(--lime) var(--progress),transparent 0)}
+.day[aria-pressed=true]{color:#202819;background:var(--lime)}
+.day[aria-pressed=true] small{color:#3b4b2b}
+.day[aria-pressed=true] i{background:conic-gradient(#42522f var(--progress),transparent 0)}
+.columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,285px);gap:18px;margin-top:24px;align-items:start}
+form{padding:12px;margin:12px 0;flex-wrap:wrap}
+#title{flex:1 0 100%;width:100%;background:transparent}
+form button{margin-left:auto}
+.filters{margin:14px 0;color:var(--muted);font-size:.78rem}
+.filters select{max-width:100%}
+.section-head span,#empty,#count{color:var(--muted);font-size:.8rem}
+ul{padding:0;margin:0;list-style:none}
+.task{border-top:1px solid var(--edge);padding:12px 0;flex-wrap:wrap}
+.task span{flex:1;min-width:85px;overflow-wrap:anywhere}
+.task input{width:18px;height:18px;accent-color:var(--lime)}
+.task input:checked+span{text-decoration:line-through;color:var(--muted)}
+.task select,.task button{font-size:.75rem;max-width:100%}
+.dial{position:relative;display:grid;place-items:center;isolation:isolate;width:min(100%,220px);aspect-ratio:1;margin:20px auto}
+.ring{position:absolute;inset:var(--inset);border-radius:50%;background:conic-gradient(var(--tone) var(--progress,0%),#323932 0);mask:radial-gradient(farthest-side,transparent calc(100% - 7px),black calc(100% - 6px))}
+.overall{--inset:0%;--tone:var(--lime)}
+.urgent{--inset:6%;--tone:#efa4b5}
+.secondary{--inset:12%;--tone:#f5cf80}
+.later{--inset:18%;--tone:#92d8c7}
+.center{text-align:center}
+#overall{display:block;font-size:clamp(1.35rem,4vw,2.1rem);letter-spacing:-.05em}
+.legend li{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:.78rem}
+.legend i{width:8px;height:8px;border-radius:50%;background:var(--tone)}
+.legend strong{margin-left:auto;color:var(--muted)}
+@media(max-width:900px){body{grid-template-columns:145px minmax(0,1fr)}main{padding-inline:20px}aside{padding-inline:10px}}
+@media(max-width:720px){body{display:block}aside{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-right:0;border-bottom:1px solid var(--edge)}.brand{margin:0;font-size:.95rem}nav{display:flex;font-size:.8rem}nav a{padding:6px}.columns{grid-template-columns:1fr}}
+@media(max-width:420px){main{padding-inline:12px}.week,.summary{padding:12px}.top{padding-block:12px}}
+</style>
+<aside>
+  <p class="brand"><b aria-hidden="true">м.</b> Мой день</p>
+  <nav aria-label="Разделы"><a href="#planner">▦ Мой день</a><a href="#progress">◔ Прогресс</a></nav>
+</aside>
+<main>
+  <div class="top"><span>Личное пространство / Мой день</span><span id="notice" role="status"></span></div>
+  <header class="hero">
+    <div><p id="day-label"></p><h1>Планы на день.</h1></div>
+    <button id="new-task" class="primary" type="button">＋ Новая задача</button>
+  </header>
+  <section class="week" aria-labelledby="month">
+    <div class="week-head">
+      <h2 id="month"></h2>
+      <div class="date-controls">
+        <button id="today" type="button">Сегодня</button>
+        <input id="date" type="date" required aria-label="Дата задач">
+        <button id="prev" type="button" aria-label="Предыдущая неделя">‹</button>
+        <button id="next" type="button" aria-label="Следующая неделя">›</button>
+      </div>
+    </div>
+    <div id="week-days"></div>
+  </section>
+  <div class="columns">
+    <section id="planner" aria-labelledby="tasks-title">
+      <div class="section-head"><h2 id="tasks-title">Твои задачи</h2><span id="task-total"></span></div>
+      <form id="form">
+        <input id="title" placeholder="Что хочешь сделать?" aria-label="Название задачи" maxlength="200" required>
+        <select id="priority" aria-label="Приоритет новой задачи">
+          <option value="urgent">Срочно</option>
+          <option value="secondary" selected>Второстепенно</option>
+          <option value="later">Можно сделать потом</option>
+        </select>
+        <button class="primary">Добавить ↵</button>
+      </form>
+      <div class="filters">
+        <select id="status-filter" aria-label="Фильтр по статусу">
+          <option value="all">Все задачи</option><option value="open">В работе</option><option value="done">Выполнено</option>
+        </select>
+        <select id="priority-filter" aria-label="Фильтр по приоритету">
+          <option value="all">Все приоритеты</option><option value="urgent">Срочно</option>
+          <option value="secondary">Второстепенно</option><option value="later">Можно сделать потом</option>
+        </select>
+      </div>
+      <p id="empty">На этот день пока нет задач.</p>
+      <ul id="tasks"></ul>
+    </section>
+    <section class="summary" id="progress" aria-labelledby="progress-title">
+      <h2 id="progress-title">Ритм дня</h2>
+      <div class="dial">
+        <div id="ring-overall" class="ring overall" aria-hidden="true"></div>
+        <div id="ring-urgent" class="ring urgent" aria-hidden="true"></div>
+        <div id="ring-secondary" class="ring secondary" aria-hidden="true"></div>
+        <div id="ring-later" class="ring later" aria-hidden="true"></div>
+        <div class="center" role="status"><strong id="overall">0%</strong><p id="count"></p></div>
+      </div>
+      <ul class="legend">
+        <li><i class="urgent"></i> Срочно <strong id="urgent"></strong></li>
+        <li><i class="secondary"></i> Второстепенно <strong id="secondary"></strong></li>
+        <li><i class="later"></i> Можно сделать потом <strong id="later"></strong></li>
+      </ul>
+    </section>
+  </div>
+</main>
+<script>
+
+const find = selector => document.querySelector(selector);
+const priorities = {
+  urgent: 'Срочно',
+  secondary: 'Второстепенно',
+  later: 'Можно сделать потом'
+};
+const storageKey = 'jarvis.to_do_list.v1';
+const dateInput = find('#date');
+const titleInput = find('#title');
+const priorityInput = find('#priority');
+const notice = find('#notice');
+const formatDate = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'full' });
+
+function dateKey(date) {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return date.getFullYear() + '-' + month + '-' + day;
+}
+
+let selectedDay = dateKey(new Date());
+let days = {};
+try {
+  days = JSON.parse(localStorage.getItem(storageKey) || '{}');
+} catch {
+  notice.textContent = 'Не удалось загрузить сохранённые задачи.';
+}
+
+function update() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(days));
+    notice.textContent = '';
+  } catch {
+    notice.textContent = 'Браузер не сохранил изменения. Они доступны, пока страница открыта.';
+  }
+  render();
+}
+
+function taskRow(task, list, visibleTasks) {
+  const row = document.createElement('li');
+  row.className = 'task';
+  const checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  checkbox.checked = task.done;
+  checkbox.setAttribute('aria-label', 'Выполнена задача «' + task.title + '»');
+  checkbox.addEventListener('change', () => {
+    task.done = checkbox.checked;
+    update();
+    find('#tasks').children?.[visibleTasks.indexOf(task)]?.firstElementChild?.focus();
+  });
+  const title = document.createElement('span');
+  title.textContent = task.title;
+  const priority = document.createElement('select');
+  priority.setAttribute('aria-label', 'Приоритет задачи «' + task.title + '»');
+  for (const [value, label] of Object.entries(priorities)) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = label;
+    priority.append(option);
+  }
+  priority.value = task.priority;
+  priority.addEventListener('change', () => {
+    task.priority = priority.value;
+    update();
+    find('#tasks').children?.[visibleTasks.indexOf(task)]?.querySelector('select').focus();
+  });
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.textContent = 'Удалить';
+  remove.setAttribute('aria-label', 'Удалить задачу «' + task.title + '»');
+  remove.addEventListener('click', () => {
+    list.splice(list.indexOf(task), 1);
+    update();
+    titleInput.focus();
+  });
+  row.append(checkbox, title, priority, remove);
+  return row;
+}
+
+function renderRing(id, tasks, overall = false) {
+  const done = tasks.filter(task => task.done).length;
+  const percent = tasks.length ? Math.round(done * 100 / tasks.length) : 0;
+  const value = find('#' + id);
+  value.textContent = overall ? percent + '%' : done + ' / ' + tasks.length;
+  find('#ring-' + id).style.setProperty('--progress', percent + '%');
+  return done;
+}
+
+const monthFormat = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' });
+const weekLabels = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
+const statusFilter = find('#status-filter');
+const priorityFilter = find('#priority-filter');
+statusFilter.value = priorityFilter.value = 'all';
+
+function renderWeek() {
+  const activeDate = new Date(selectedDay + 'T12:00:00');
+  const month = monthFormat.format(activeDate);
+  find('#month').textContent = month[0].toUpperCase() + month.slice(1);
+  activeDate.setDate(activeDate.getDate() - (activeDate.getDay() + 6) % 7);
+  const buttons = weekLabels.map(label => {
+    const key = dateKey(activeDate);
+    const tasks = days[key] || [];
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'day';
+    button.setAttribute('aria-label', formatDate.format(activeDate));
+    button.setAttribute('aria-pressed', String(key === selectedDay));
+    const weekday = document.createElement('small');
+    weekday.textContent = label;
+    const number = document.createElement('strong');
+    number.textContent = activeDate.getDate();
+    const dot = document.createElement('i');
+    const progress = tasks.length ? tasks.filter(task => task.done).length / tasks.length : 0;
+    dot.style.setProperty('--progress', progress * 100 + '%');
+    dot.setAttribute('aria-hidden', 'true');
+    button.append(weekday, number, dot);
+    button.addEventListener('click', () => {
+      selectedDay = key;
+      render();
+      find('#week-days button[aria-pressed="true"]').focus();
+    });
+    activeDate.setDate(activeDate.getDate() + 1);
+    return button;
+  });
+  find('#week-days').replaceChildren(...buttons);
+}
+
+
+function render() {
+  dateInput.value = selectedDay;
+  find('#day-label').textContent = formatDate.format(new Date(selectedDay + 'T12:00:00'));
+  const tasks = days[selectedDay] || [];
+  const done = renderRing('overall', tasks, true);
+  find('#count').textContent = 'Выполнено ' + done + ' из ' + tasks.length;
+  for (const priority of Object.keys(priorities)) {
+    renderRing(priority, tasks.filter(task => task.priority === priority));
+  }
+  renderWeek();
+  find('#task-total').textContent = 'Всего: ' + tasks.length;
+  const visibleTasks = tasks.filter(task => {
+    const matchesPriority = priorityFilter.value === 'all' || task.priority === priorityFilter.value;
+    const matchesStatus = statusFilter.value === 'all' || task.done === (statusFilter.value === 'done');
+    return matchesPriority && matchesStatus;
+  });
+  find('#tasks').replaceChildren(...visibleTasks.map(task => taskRow(task, tasks, visibleTasks)));
+  const empty = find('#empty');
+  empty.hidden = visibleTasks.length > 0;
+  empty.textContent = tasks.length ? 'Нет задач с такими фильтрами.' : 'На этот день пока нет задач.';
+}
+
+function moveDay(offset) {
+  const date = new Date(selectedDay + 'T12:00:00');
+  date.setDate(date.getDate() + offset);
+  selectedDay = dateKey(date);
+  render();
+}
+
+find('#prev').addEventListener('click', () => moveDay(-7));
+find('#next').addEventListener('click', () => moveDay(7));
+find('#today').addEventListener('click', () => {
+  selectedDay = dateKey(new Date());
+  render();
+});
+find('#new-task').addEventListener('click', () => titleInput.focus());
+statusFilter.addEventListener('change', render);
+priorityFilter.addEventListener('change', render);
+dateInput.addEventListener('change', () => {
+  if (dateInput.value && dateInput.validity.valid) selectedDay = dateInput.value;
+  render();
+});
+find('#form').addEventListener('submit', event => {
+  event.preventDefault();
+  const title = titleInput.value.trim();
+  if (!title) {
+    titleInput.focus();
+    return;
+  }
+  (days[selectedDay] ??= []).push({ title, priority: priorityInput.value, done: false });
+  titleInput.value = '';
+  update();
+  titleInput.focus();
+});
+render();
+</script>
+</html>
+
+
